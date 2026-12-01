@@ -1,0 +1,94 @@
+openapi: 3.0.3
+info:
+  title: techo-notifications
+  version: 0.1.0
+  description: Consume eventos de Techo y avisa por correo y Telegram. Por HTTP solo expone salud y métricas.
+  license:
+    name: GPL-2.0-only
+paths:
+  /health:
+    get:
+      operationId: getHealth
+      summary: Comprueba que el proceso responde
+      parameters:
+        - $ref: "#/components/parameters/RequestId"
+      responses:
+        "200":
+          description: El proceso responde
+          headers:
+            X-Request-Id:
+              $ref: "#/components/headers/RequestId"
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [status]
+                properties:
+                  status:
+                    type: string
+                    enum: [UP]
+  /metrics:
+    get:
+      operationId: getMetrics
+      summary: Entrega las métricas en formato Prometheus
+      parameters:
+        - $ref: "#/components/parameters/RequestId"
+      responses:
+        "200":
+          description: Métricas del proceso, de los mensajes, de las entregas y de los circuitos
+          headers:
+            X-Request-Id:
+              $ref: "#/components/headers/RequestId"
+          content:
+            text/plain:
+              schema:
+                type: string
+        "500":
+          description: No se pudieron generar las métricas
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+components:
+  parameters:
+    RequestId:
+      name: X-Request-Id
+      in: header
+      required: false
+      description: Si falta o no cumple el formato, se reemplaza por un UUID
+      schema:
+        type: string
+        pattern: "^[A-Za-z0-9._-]{1,128}$"
+  headers:
+    RequestId:
+      description: Identificador de la petición
+      schema:
+        type: string
+  schemas:
+    Problem:
+      type: object
+      required: [type, title, status, detail, instance, code, requestId, errors]
+      properties:
+        type:
+          type: string
+        title:
+          type: string
+        status:
+          type: integer
+        detail:
+          type: string
+        instance:
+          type: string
+        code:
+          type: string
+        requestId:
+          type: string
+        errors:
+          type: array
+          items:
+            type: object
+            properties:
+              field:
+                type: string
+              message:
+                type: string
